@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e14;
+    --surface: #14151e;
+    --surface2: #1c1d2a;
+    --border: #2a2b3d;
+    --accent: #7c6af7;
+    --accent2: #f7a26a;
+    --text: #e8e9f5;
+    --text-muted: #6b6d85;
+    --success: #4ecda0;
+    --danger: #ff6b6b;
+    --radius: 12px;
+    --font-ui: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .auth-card {
+    width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    animation: slideUp .4s cubic-bezier(.22,1,.36,1);
+  }
+
+  .auth-logo {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .auth-title {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 32px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 28px;
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    transition: all .2s;
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  .auth-tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 4px 16px rgba(124,106,247,.4);
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,247,.15);
+  }
+
+  .server-field {
+    display: flex;
+    gap: 8px;
+  }
+  .server-field input { flex: 1; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all .2s;
+    box-shadow: 0 4px 24px rgba(124,106,247,.35);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 32px rgba(124,106,247,.5);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .auth-error {
+    display: none;
+    background: rgba(255,107,107,.1);
+    border: 1px solid rgba(255,107,107,.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 12px;
+  }
+
+  /* ── MAIN APP ── */
+  #app {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  #app.visible { display: flex; }
+
+  /* Top bar */
+  .topbar {
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .topbar-logo {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .topbar-divider { flex: 1; }
+
+  .topbar-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  .dot.offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+  .topbar-me {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Main layout */
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 220px 1fr 220px;
+    min-height: 0;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-right {
+    border-right: none;
+    border-left: 1px solid var(--border);
+  }
+
+  .sidebar-header {
+    padding: 16px 16px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .sidebar-list { flex: 1; overflow-y: auto; padding: 0 8px 16px; }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all .15s;
+    margin-bottom: 2px;
+  }
+
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+
+  .sidebar-item.active {
+    background: rgba(124,106,247,.15);
+    color: var(--accent);
+  }
+
+  .sidebar-item .room-hash {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--accent);
+    opacity: .6;
+    flex-shrink: 0;
+  }
+
+  .sidebar-item.active .room-hash { opacity: 1; }
+
+  .avatar {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+    letter-spacing: .5px;
+  }
+
+  .online-badge {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  /* Chat area */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg);
+  }
+
+  .chat-header {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .chat-header-icon {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent);
+  }
+
+  .chat-header-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .chat-header-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background .1s;
+    animation: msgIn .2s cubic-bezier(.22,1,.36,1);
+  }
+
+  .msg:hover { background: var(--surface2); }
+
+  .msg-avatar {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 3px;
+  }
+
+  .msg-username {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .msg-time {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .msg-content {
+    font-size: 14px;
+    line-height: 1.6;
+    word-break: break-word;
+    color: var(--text);
+  }
+
+  .msg.dm-out .msg-avatar { order: 2; }
+  .msg.dm-out .msg-body { text-align: right; }
+  .msg.dm-out .msg-meta { flex-direction: row-reverse; }
+  .msg.dm-out .msg-content {
+    background: rgba(124,106,247,.2);
+    border-radius: 12px 12px 4px 12px;
+    padding: 8px 12px;
+    display: inline-block;
+    text-align: left;
+  }
+
+  .msg-consecutive .msg-avatar { visibility: hidden; }
+  .msg-consecutive .msg-meta { display: none; }
+
+  .typing-indicator {
+    padding: 0 32px 8px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .typing-dots span {
+    display: inline-block;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: typingDot .8s ease infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: .15s; }
+  .typing-dots span:nth-child(3) { animation-delay: .3s; }
+
+  .input-area {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .input-wrap {
+    display: flex;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px 4px 4px 16px;
+    align-items: flex-end;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,247,.1);
+  }
+
+  #msg-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    padding: 10px 0;
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+  }
+
+  #msg-input::placeholder { color: var(--text-muted); }
+
+  .send-btn {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all .2s;
+    font-size: 16px;
+  }
+
+  .send-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(124,106,247,.4); }
+
+  /* System messages */
+  .sys-msg {
+    text-align: center;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    padding: 8px 0;
+    animation: msgIn .2s ease;
+  }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    gap: 12px;
+  }
+
+  .empty-icon { font-size: 48px; opacity: .3; }
+
+  /* Connection banner */
+  .conn-banner {
+    display: none;
+    background: rgba(255,107,107,.1);
+    border-bottom: 1px solid rgba(255,107,107,.2);
+    padding: 8px 24px;
+    font-size: 13px;
+    color: var(--danger);
+    text-align: center;
+    animation: slideDown .3s ease;
+  }
+
+  .conn-banner.visible { display: block; }
+
+  /* Scrollbar */
+  .sidebar-list::-webkit-scrollbar { width: 3px; }
+  .sidebar-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Animations */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: .5; }
+  }
+  @keyframes typingDot {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-4px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">▶ Pulse</div>
+    <div class="auth-title">Real-Time<br>Chat.</div>
+
+    <div class="field">
+      <label>Server URL</label>
+      <div class="server-field">
+        <input id="server-url" value="ws://localhost:8765" placeholder="ws://hostname:8765">
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <div class="field">
+      <label>Username</label>
+      <input id="auth-username" placeholder="your_handle" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="auth-password" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+
+    <button class="btn-primary" onclick="doAuth()">Continue →</button>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="conn-banner" id="conn-banner">⚠ Connection lost — attempting to reconnect…</div>
+
+  <div class="topbar">
+    <div class="topbar-logo">▶ Pulse</div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-status">
+      <div class="dot" id="conn-dot"></div>
+      <span id="online-count">0 online</span>
+    </div>
+    <div class="topbar-me">
+      <div class="avatar" id="me-avatar" style="background:#7c6af7">U</div>
+      <span id="me-name">User</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Rooms sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">Channels</div>
+      <div class="sidebar-list" id="rooms-list"></div>
+      <div class="sidebar-header">Direct Messages</div>
+      <div class="sidebar-list" id="online-list"></div>
+    </div>
+
+    <!-- Chat area -->
+    <div class="chat-area">
+      <div class="chat-header">
+        <div class="chat-header-icon" id="chat-header-icon">#</div>
+        <div class="chat-header-name" id="chat-header-name">general</div>
+        <div class="chat-header-meta" id="chat-header-meta"></div>
+      </div>
+
+      <div class="messages" id="messages">
+        <div class="empty-state">
+          <div class="empty-icon">💬</div>
+          <div>No messages yet. Say something!</div>
+        </div>
+      </div>
+
+      <div class="typing-indicator" id="typing-indicator"></div>
+
+      <div class="input-area">
+        <div class="input-wrap">
+          <textarea id="msg-input" rows="1" placeholder="Send a message…"></textarea>
+          <button class="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online users sidebar -->
+    <div class="sidebar sidebar-right">
+      <div class="sidebar-header">Members</div>
+      <div class="sidebar-list" id="members-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let ws = null;
+let me = null;
+let authTab = 'login';
+let currentView = { type: 'room', id: 'general', name: 'general' };
+let onlineUsers = [];
+let typingTimers = {};
+let typingPeople = {};
+let lastSender = null;
+let reconnectDelay = 1000;
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  authTab = tab;
+  document.querySelectorAll('.auth-tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function doAuth() {
+  const url      = document.getElementById('server-url').value.trim();
+  const username = document.getElementById('auth-username').value.trim();
+  const password = document.getElementById('auth-password').value;
+  if (!username || !password) return showAuthError('Fill in all fields.');
+  document.getElementById('auth-error').style.display = 'none';
+  connectWS(url, username, password, authTab);
+}
+
+document.getElementById('auth-password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doAuth();
+});
+
+// ── WebSocket ──────────────────────────────────────────────────────────────
+function connectWS(url, username, password, action) {
+  if (ws) { try { ws.close(); } catch(_){} }
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    reconnectDelay = 1000;
+    document.getElementById('conn-dot').classList.remove('offline');
+    document.getElementById('conn-banner').classList.remove('visible');
+    ws.send(JSON.stringify({ type: 'auth', action, username, password }));
+  };
+
+  ws.onmessage = ({ data }) => {
+    try { handleMessage(JSON.parse(data)); }
+    catch(e) { console.error('Parse error', e); }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('conn-dot').classList.add('offline');
+    if (me) {
+      document.getElementById('conn-banner').classList.add('visible');
+      setTimeout(() => connectWS(url, username, password, 'login'), reconnectDelay);
+      reconnectDelay = Math.min(reconnectDelay * 2, 16000);
+    }
+  };
+
+  ws.onerror = () => showAuthError('Cannot connect to server. Is it running?');
+}
+
+function send(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+// ── Message Handling ───────────────────────────────────────────────────────
+function handleMessage(msg) {
+  switch(msg.type) {
+    case 'auth_ok':
+      me = msg.user;
+      setupApp(msg);
+      break;
+    case 'error':
+      showAuthError(msg.msg);
+      break;
+    case 'room_message':
+      if (currentView.type === 'room' && currentView.id === msg.room_id)
+        appendRoomMsg(msg);
+      break;
+    case 'dm':
+      handleDM(msg);
+      break;
+    case 'dm_history':
+      renderHistory(msg.messages, msg.user_id);
+      break;
+    case 'room_history':
+      renderRoomHistory(msg.messages);
+      break;
+    case 'user_joined':
+      onlineUsers = msg.online;
+      renderOnline();
+      appendSys(`${msg.user.username} joined`);
+      break;
+    case 'user_left':
+      onlineUsers = msg.online;
+      renderOnline();
+      appendSys(`${msg.user.username} left`);
+      break;
+    case 'typing':
+      handleTypingIndicator(msg);
+      break;
+  }
+}
+
+// ── Setup ──────────────────────────────────────────────────────────────────
+function setupApp(data) {
+  onlineUsers = data.online;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('me-name').textContent = me.username;
+  const av = document.getElementById('me-avatar');
+  av.textContent = me.username[0].toUpperCase();
+  av.style.background = me.color;
+  renderRooms(data.rooms);
+  renderOnline();
+  renderHistory(data.history, null);
+  document.getElementById('msg-input').addEventListener('keydown', onInputKey);
+  document.getElementById('msg-input').addEventListener('input', onInputChange);
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderRooms(rooms) {
+  const el = document.getElementById('rooms-list');
+  el.innerHTML = rooms.map(r => `
+    <div class="sidebar-item ${r.id === 'general' ? 'active' : ''}" onclick="joinRoom('${r.id}','${r.name}')" id="room-${r.id}">
+      <span class="room-hash">#</span>
+      <span>${r.name}</span>
+    </div>`).join('');
+}
+
+function renderOnline() {
+  const count = onlineUsers.length;
+  document.getElementById('online-count').textContent = `${count} online`;
+
+  const others = onlineUsers.filter(u => u.id !== me.id);
+
+  // Left sidebar DMs
+  const ol = document.getElementById('online-list');
+  ol.innerHTML = others.map(u => `
+    <div class="sidebar-item" onclick="openDM('${u.id}','${u.username}','${u.color}')" id="dm-${u.id}">
+      <div class="avatar" style="background:${u.color}">${u.username[0].toUpperCase()}</div>
+      <span>${u.username}</span>
+      <div class="online-badge"></div>
+    </div>`).join('') || '<div style="padding:12px;font-size:12px;color:var(--text-muted)">No one else online</div>';
+
+  // Right members list
+  const ml = document.getElementById('members-list');
+  ml.innerHTML = onlineUsers.map(u => `
+    <div class="sidebar-item" style="cursor:${u.id===me.id?'default':'pointer'}" ${u.id!==me.id?`onclick="openDM('${u.id}','${u.username}','${u.color}')"`:''}>
+      <div class="avatar" style="background:${u.color}">${u.username[0].toUpperCase()}</div>
+      <div style="min-width:0;flex:1">
+        <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.username}${u.id===me.id?' (you)':''}</div>
+      </div>
+      <div class="online-badge"></div>
+    </div>`).join('');
+}
+
+function renderRoomHistory(msgs) {
+  const el = document.getElementById('messages');
+  el.innerHTML = '';
+  lastSender = null;
+  msgs.forEach(m => appendRoomMsg(m, false));
+  scrollToBottom();
+}
+
+function renderHistory(msgs, otherUid) {
+  const el = document.getElementById('messages');
+  el.innerHTML = '';
+  lastSender = null;
+  if (!msgs.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">💬</div><div>No messages yet. Say something!</div></div>';
+    return;
+  }
+  msgs.forEach(m => {
+    if (otherUid) appendDMMsg(m);
+    else appendRoomMsg(m, false);
+  });
+  scrollToBottom();
+}
+
+function appendRoomMsg(m, scroll=true) {
+  const el = document.getElementById('messages');
+  const emptyState = el.querySelector('.empty-state');
+  if (emptyState) emptyState.remove();
+
+  const consecutive = lastSender === m.username;
+  lastSender = m.username;
+  const time = new Date(m.ts * 1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+  const div = document.createElement('div');
+  div.className = 'msg' + (consecutive ? ' msg-consecutive' : '');
+  div.innerHTML = `
+    <div class="msg-avatar" style="background:${m.color}">${m.username[0].toUpperCase()}</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span class="msg-username" style="color:${m.color}">${escHtml(m.username)}</span>
+        <span class="msg-time">${time}</span>
+      </div>
+      <div class="msg-content">${escHtml(m.content)}</div>
+    </div>`;
+  el.appendChild(div);
+  if (scroll) scrollToBottom();
+}
+
+function appendDMMsg(m) {
+  const el = document.getElementById('messages');
+  const emptyState = el.querySelector('.empty-state');
+  if (emptyState) emptyState.remove();
+
+  const isMe = m.from_id === me.id;
+  const color = m.from_color || '#7c6af7';
+  const username = m.from_username || m.username;
+  const time = new Date(m.ts * 1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+
+  const div = document.createElement('div');
+  div.className = 'msg' + (isMe ? ' dm-out' : '');
+  div.innerHTML = `
+    <div class="msg-avatar" style="background:${color}">${(username[0]||'?').toUpperCase()}</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span class="msg-username" style="color:${color}">${escHtml(username)}</span>
+        <span class="msg-time">${time}</span>
+      </div>
+      <div class="msg-content">${escHtml(m.content)}</div>
+    </div>`;
+  el.appendChild(div);
+  scrollToBottom();
+}
+
+function handleDM(m) {
+  const otherId = m.from_id === me.id ? m.to : m.from_id;
+  if (currentView.type === 'dm' && currentView.id === otherId)
+    appendDMMsg(m);
+}
+
+function appendSys(text) {
+  const el = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'sys-msg';
+  div.textContent = `— ${text} —`;
+  el.appendChild(div);
+  scrollToBottom();
+  lastSender = null;
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function joinRoom(roomId, roomName) {
+  currentView = { type: 'room', id: roomId, name: roomName };
+  lastSender = null;
+  document.querySelectorAll('[id^="room-"]').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('[id^="dm-"]').forEach(el => el.classList.remove('active'));
+  const roomEl = document.getElementById('room-' + roomId);
+  if (roomEl) roomEl.classList.add('active');
+  document.getElementById('chat-header-icon').textContent = '#';
+  document.getElementById('chat-header-name').textContent = roomName;
+  document.getElementById('chat-header-meta').textContent = '';
+  document.getElementById('messages').innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><div>Loading…</div></div>';
+  send({ type: 'join_room', room_id: roomId });
+}
+
+function openDM(userId, username, color) {
+  currentView = { type: 'dm', id: userId, name: username };
+  lastSender = null;
+  document.querySelectorAll('[id^="room-"]').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('[id^="dm-"]').forEach(el => el.classList.remove('active'));
+  const dmEl = document.getElementById('dm-' + userId);
+  if (dmEl) dmEl.classList.add('active');
+  document.getElementById('chat-header-icon').innerHTML = `<div class="avatar" style="background:${color};width:28px;height:28px;font-size:12px">${username[0].toUpperCase()}</div>`;
+  document.getElementById('chat-header-name').textContent = username;
+  document.getElementById('chat-header-meta').textContent = 'direct message';
+  document.getElementById('messages').innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><div>Loading…</div></div>';
+  send({ type: 'dm_history', user_id: userId });
+}
+
+// ── Sending ────────────────────────────────────────────────────────────────
+function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const content = input.value.trim();
+  if (!content) return;
+  input.value = '';
+  input.style.height = '';
+
+  if (currentView.type === 'room')
+    send({ type: 'message', content });
+  else
+    send({ type: 'dm', to: currentView.id, content });
+}
+
+let typingSentAt = 0;
+function onInputChange() {
+  const input = document.getElementById('msg-input');
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+
+  const now = Date.now();
+  if (now - typingSentAt > 1500 && currentView.type === 'room') {
+    typingSentAt = now;
+    send({ type: 'typing', is_typing: true });
+    clearTimeout(typingSentAt._t);
+    typingSentAt._t = setTimeout(() => send({ type: 'typing', is_typing: false }), 2000);
+  }
+}
+
+function onInputKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ── Typing indicator ───────────────────────────────────────────────────────
+function handleTypingIndicator(msg) {
+  if (currentView.type !== 'room') return;
+  if (msg.is_typing) {
+    typingPeople[msg.username] = msg.color;
+    clearTimeout(typingTimers[msg.username]);
+    typingTimers[msg.username] = setTimeout(() => {
+      delete typingPeople[msg.username];
+      renderTyping();
+    }, 3000);
+  } else {
+    delete typingPeople[msg.username];
+    clearTimeout(typingTimers[msg.username]);
+  }
+  renderTyping();
+}
+
+function renderTyping() {
+  const el = document.getElementById('typing-indicator');
+  const names = Object.keys(typingPeople);
+  if (!names.length) { el.innerHTML = ''; return; }
+  const dots = `<span class="typing-dots"><span></span><span></span><span></span></span>`;
+  el.innerHTML = `${dots} <span style="color:${typingPeople[names[0]]}">${names.join(', ')}</span> ${names.length===1?'is':'are'} typing…`;
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function scrollToBottom() {
+  const el = document.getElementById('messages');
+  el.scrollTop = el.scrollHeight;
+}
+</script>
+</body>
+</html>
